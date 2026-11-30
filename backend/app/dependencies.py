@@ -1,6 +1,6 @@
 import jwt
 
-from fastapi import Depends, HTTPException
+from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 
@@ -10,6 +10,7 @@ from app.security import SECRET_KEY, ALGORITHM
 
 
 bearer_scheme = HTTPBearer()
+optional_bearer_scheme = HTTPBearer(auto_error=False)
 
 
 def get_current_user(
@@ -56,3 +57,26 @@ def require_admin(
         )
 
     return current_user
+
+
+def get_optional_current_user(
+    request: Request,
+    credentials: HTTPAuthorizationCredentials | None = Depends(
+        optional_bearer_scheme
+    ),
+    db: Session = Depends(get_db)
+) -> User | None:
+
+    if credentials is None:
+        if request.headers.get("Authorization") is not None:
+            raise HTTPException(
+                status_code=401,
+                detail="Некорректный заголовок авторизации"
+            )
+
+        return None
+
+    return get_current_user(
+        credentials=credentials,
+        db=db
+    )
