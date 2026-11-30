@@ -1,13 +1,12 @@
-import os
-import secrets
-from typing import List, Optional
-from fastapi import FastAPI, Depends, HTTPException, Header
+
+from typing import List
+from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from app.security import (hash_password, verify_password, create_access_token)
-from app.dependencies import get_current_user, require_admin
+from app.dependencies import get_current_user, require_admin, get_optional_current_user
 from . import models, schemas
 from .database import get_db
 
@@ -40,8 +39,10 @@ def list_projects(db: Session = Depends(get_db)):
           )
 def create_application(payload: schemas.ApplicationCreate,
                        db: Session = Depends(get_db),
+                       current_user: models.User | None = Depends(
+                           get_optional_current_user)
                        ):
-    new_app = models.Application(**payload.model_dump())
+    new_app = models.Application(**payload.model_dump(),user_id=current_user.id if current_user else None)
     db.add(new_app)
     db.commit()
     db.refresh(new_app)
@@ -233,4 +234,66 @@ def delete_service(service_id: int, db: Session = Depends(get_db)):
     return {"message": "Услуга удаленна"}
 
 
+@app.get(
+    "/api/admin/users",
+    response_model=List[schemas.UserOut],
+    dependencies=[Depends(require_admin)]
+)
+def admin_list_users(db: Session = Depends(get_db)):
+    query = select(models.User).where(
+        models.User.role == "user"
+    )
 
+    return db.scalars(query).all()
+
+
+@app.patch(
+    "/api/admin/users/{user_id}/discount",
+    response_model=schemas.UserOut,
+    dependencies=[Depends(require_admin)]
+)
+def admin_update_discount(
+    user_id: int,
+    payload: schemas.DiscountUpdate,
+    db: Session = Depends(get_db)
+):
+    user = db.get(models.User, user_id)
+
+    if user is None or user.role != "user":
+        raise HTTPException(
+            status_code=404,
+            detail="Клиент не найден"
+        )
+
+    user.discount_percent = payload.discount_percent
+
+    db.commit()
+    db.refresh(user)
+
+    return user
+
+
+@app.get(
+    "/api/admin/users/{user_id}/applications",
+    response_model=List[schemas.ApplicationOut],
+    dependencies=[Depends(require_admin)]
+)
+def admin_user_applications(
+    user_id: int,
+    db: Session = Depends(get_db)
+):
+    user = db.get(models.User, user_id)
+
+    if user is None or user.role != "user":
+        raise HTTPException(
+            status_code=404,
+            detail="Клиент не найден"
+        )
+
+    query = (
+        select(models.Application)
+        .where(models.Application.user_id == user_id)
+        .order_by(models.Application.created_at.desc())
+    )
+
+    return db.scalars(query).all()

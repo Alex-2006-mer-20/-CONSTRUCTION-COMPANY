@@ -50,6 +50,7 @@ class ApplicationCreate(BaseModel):
 
 class ApplicationOut(ApplicationCreate):
     id: int
+    user_id: int | None
     status: str
     created_at: datetime
 
@@ -77,6 +78,7 @@ class UserOut(BaseModel):
     role: str
     is_active: bool
     created_at: datetime
+    discount_percent: int
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -84,3 +86,7 @@ class UserOut(BaseModel):
 class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
+
+
+class DiscountUpdate(BaseModel):
+    discount_percent: int = Field(ge=0, le=100)
