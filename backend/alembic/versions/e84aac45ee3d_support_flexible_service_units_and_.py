@@ -36,4 +36,4 @@ def downgrade() -> None:
     op.alter_column("services","price_per_unit",existing_type=sa.Numeric(12, 2),type_=sa.Float(),
         existing_nullable=False,
         postgresql_using="price_per_unit::double precision")
-    op.alter_column("services", "price_per_unit", new_column_name="price_per_unit",existing_type=sa.Float(), existing_nullable=False)
+    op.alter_column("services", "price_per_unit", new_column_name="price_per_sqm",existing_type=sa.Float(), existing_nullable=False)
