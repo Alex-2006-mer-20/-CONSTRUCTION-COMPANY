@@ -6,6 +6,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY ./app ./app
 
+COPY ./create_admin.py ./create_admin.py
+
 COPY ./alembic ./alembic
 COPY ./alembic.ini ./alembic.ini
 
