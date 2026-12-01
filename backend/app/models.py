@@ -1,15 +1,18 @@
 from datetime import datetime
-from sqlalchemy import Column, Integer, String, Float, Text, DateTime, Boolean, CheckConstraint, ForeignKey
+from sqlalchemy import Column, Integer, String, Float, Text, DateTime, Boolean, CheckConstraint, ForeignKey, Numeric
 from .database import Base
 
 class Service(Base):
     __tablename__ = "services"
+    __table_args__ = (CheckConstraint("price_per_unit > 0",name="ck_services_positive_price"),
+        CheckConstraint("unit IN ('м²', 'м³', 'пог. м', 'шт.')",name="ck_services_valid_unit"))
 
     id = Column(Integer, primary_key=True, index=True)
     title = Column(String(150), nullable=False)
     category = Column(String(100), nullable=False)
     description = Column(Text, nullable=False)
-    price_per_sqm = Column(Float, nullable=False)  # Тариф за 1 кв.м для калькулятора
+    price_per_unit = Column(Numeric(12, 2), nullable=False)
+    unit = Column(String(20),nullable=False,default="м²",server_default="м²")
     image_url = Column(String(255), default="/images/default-service.jpg")
 
 class Project(Base):

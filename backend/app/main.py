@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from app.security import (hash_password, verify_password, create_access_token)
 from app.dependencies import get_current_user, require_admin, get_optional_current_user
+from .calculator import calculate_cost
 from . import models, schemas
 from .database import get_db
 
@@ -42,7 +43,41 @@ def create_application(payload: schemas.ApplicationCreate,
                        current_user: models.User | None = Depends(
                            get_optional_current_user)
                        ):
-    new_app = models.Application(**payload.model_dump(),user_id=current_user.id if current_user else None)
+    estimated_cost = None
+
+    if (payload.service_id is None) != (payload.quantity is None):
+        raise HTTPException(
+            status_code=422,
+            detail="Необходимо указать услугу и количество"
+        )
+
+    if payload.service_id is not None:
+        service = db.get(models.Service, payload.service_id)
+
+        if service is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Услуга не найдена"
+            )
+
+        discount_percent = (
+            current_user.discount_percent
+            if current_user else 0
+        )
+
+        result = calculate_cost(
+            price_per_unit=service.price_per_unit,
+            quantity=payload.quantity,
+            discount_percent=discount_percent
+        )
+
+        estimated_cost = result["total"]
+
+    new_app = models.Application(
+        **payload.model_dump(exclude={"service_id", "quantity"}),
+        user_id=current_user.id if current_user else None,
+        estimated_cost=estimated_cost
+    )
     db.add(new_app)
     db.commit()
     db.refresh(new_app)
@@ -297,3 +332,38 @@ def admin_user_applications(
     )
 
     return db.scalars(query).all()
+
+
+@app.post("/api/calculator", response_model=schemas.CalculatorResponse)
+def calculate(
+    payload: schemas.CalculatorRequest,
+    db: Session = Depends(get_db),
+    current_user: models.User | None = Depends(get_optional_current_user)
+):
+    service = db.get(models.Service, payload.service_id)
+
+    if service is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Услуга не найдена"
+        )
+
+    discount_percent = (
+        current_user.discount_percent
+        if current_user else 0
+    )
+
+    result = calculate_cost(
+        price_per_unit=service.price_per_unit,
+        quantity=payload.quantity,
+        discount_percent=discount_percent
+    )
+
+    return {
+        "service_id": service.id,
+        "service_title": service.title,
+        "unit": service.unit,
+        "quantity": payload.quantity,
+        "price_per_unit": service.price_per_unit,
+        **result
+    }

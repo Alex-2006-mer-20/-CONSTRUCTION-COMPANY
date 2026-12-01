@@ -9,7 +9,7 @@ def tests_service_rejects_zero_price():
         "title": "Штукатурка стен",
         "category": "Отделка",
         "description": "Выравнивание стен",
-        "price_per_sqm": 0,
+        "price_per_unit": 0,
     }
 
     with pytest.raises(ValidationError) as error:
@@ -17,7 +17,7 @@ def tests_service_rejects_zero_price():
 
 
     first_error = error.value.errors()[0]
-    assert first_error["loc"] == ("price_per_sqm",)
+    assert first_error["loc"] == ("price_per_unit",)
 
 
 def test_service_accepts_positive_price():
@@ -25,11 +25,11 @@ def test_service_accepts_positive_price():
         "title": "Штукатурка стен",
         "category": "Отделка",
         "description": "Выравнивание стен",
-        "price_per_sqm": 100,
+        "price_per_unit": 100,
     }
 
     service = ServiceCreate(**data)
-    assert service.price_per_sqm == 100
+    assert service.price_per_unit == 100
 
 
 def test_service_rejects_short_title():
@@ -37,7 +37,7 @@ def test_service_rejects_short_title():
         "title": "Шт",
         "category": "Отделка",
         "description": "Выравнивание стен",
-        "price_per_sqm": 150,
+        "price_per_unit": 150,
     }
 
     with pytest.raises(ValidationError) as error:
@@ -53,7 +53,7 @@ def test_service_rejects_positive_title():
         "title": "Штукатурка",
         "category": "Отделка",
         "description": "Выравнивание стен",
-        "price_per_sqm": 150,
+        "price_per_unit": 150,
     }
 
     service = ServiceCreate(**data)
