@@ -1,13 +1,15 @@
 from datetime import datetime
-from typing import Optional
+from typing import Optional, Literal
 from pydantic import BaseModel, Field, EmailStr, ConfigDict
+from decimal import Decimal
 
 
 class ServiceCreate(BaseModel):
     title: str = Field(..., min_length=3)
     category: str
     description: str
-    price_per_sqm: float = Field(..., gt=0)
+    price_per_unit: Decimal = Field(..., gt=0, max_digits=12, decimal_places=2)
+    unit: Literal["м²", "м³", "пог. м", "шт."] = "м²"
     image_url: Optional[str] = "https://placehold.co"
 
 
@@ -45,7 +47,8 @@ class ApplicationCreate(BaseModel):
     phone: str = Field(min_length=6, max_length=30)
     email: EmailStr | None = Field(default=None, max_length=100)
     description: str = Field(..., min_length=5)
-    estimated_cost: Optional[float] = None
+    service_id: int | None = Field(default=None, gt=0)
+    quantity: Decimal | None = Field(default=None,gt=0,max_digits=10,decimal_places=2)
 
 
 class ApplicationOut(ApplicationCreate):
@@ -53,6 +56,7 @@ class ApplicationOut(ApplicationCreate):
     user_id: int | None
     status: str
     created_at: datetime
+    estimated_cost: float | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -90,3 +94,24 @@ class Token(BaseModel):
 
 class DiscountUpdate(BaseModel):
     discount_percent: int = Field(ge=0, le=100)
+
+
+class CalculatorRequest(BaseModel):
+    service_id: int = Field(gt=0)
+    quantity: Decimal = Field(
+        gt=0,
+        max_digits=10,
+        decimal_places=2
+    )
+
+
+class CalculatorResponse(BaseModel):
+    service_id: int
+    service_title: str
+    unit: str
+    quantity: Decimal
+    price_per_unit: Decimal
+    subtotal: Decimal
+    discount_percent: int
+    discount_amount: Decimal
+    total: Decimal

@@ -19,7 +19,7 @@ export default async function ServicesPage() {
               <span style={{ fontSize: '12px', color: '#2563eb', fontWeight: 'bold' }}>{srv.category}</span>
               <h3 style={{ margin: '8px 0' }}>{srv.title}</h3>
               <p style={{ fontSize: '14px', color: '#475569' }}>{srv.description}</p>
-              <p style={{ fontWeight: 'bold' }}>Базовый тариф: от {srv.price_per_sqm.toLocaleString('ru-RU')} руб./м²</p>
+              <p style={{ fontWeight: 'bold' }}>Базовый тариф: от {Number(srv.price_per_unit).toLocaleString('ru-RU')} руб./{srv.unit}</p>
             </div>
           </div>
         ))}

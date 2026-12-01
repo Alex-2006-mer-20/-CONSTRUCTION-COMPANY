@@ -1,7 +1,8 @@
 'use client';
 import { useState } from 'react';
 
-export default function ApplicationForm({ initialDescription = '', estimatedCost = null }) {
+export default function ApplicationForm({ initialDescription = '', serviceId = null,
+quantity = null, estimatedCost = null }) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -19,12 +20,13 @@ export default function ApplicationForm({ initialDescription = '', estimatedCost
       const res = await fetch(`${apiUrl}/api/applications`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          client_name: name,
-          phone,
-          email: email || null,
-          description,
-          estimated_cost: estimatedCost
+              body: JSON.stringify({
+            client_name: name,
+            phone: phone,
+            email: email || null,
+            description: description,
+            service_id: serviceId,
+            quantity: quantity
         })
       });
       if (!res.ok) throw new Error('Проверьте правильность заполнения обязательных полей');
@@ -40,7 +42,7 @@ export default function ApplicationForm({ initialDescription = '', estimatedCost
   return (
     <form onSubmit={handleSubmit} style={{ maxWidth: '500px', background: '#f8fafc', padding: '24px', borderRadius: '8px', border: '1px solid #cbd5e1' }}>
       <h3>Оставить заявку на консультацию</h3>
-      {estimatedCost && (
+      {estimatedCost !== null && (
         <p style={{ background: '#fef3c7', padding: '8px', borderRadius: '4px' }}>
           Ориентировочный расчёт: <strong>{estimatedCost.toLocaleString('ru-RU')} руб.</strong>
         </p>

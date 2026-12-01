@@ -12,6 +12,7 @@ export default function AdminPage() {
   const [desc, setDesc] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+  const [unit, setUnit] = useState("м²");
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -106,8 +107,9 @@ export default function AdminPage() {
       body: JSON.stringify({
         title,
         category,
-        price_per_sqm: Number(price),
-        description: desc
+        price_per_unit: Number(price),
+        description: desc,
+        unit: unit
       })
     });
     if (res.ok) {
@@ -204,7 +206,11 @@ export default function AdminPage() {
               <td>{app.client_name}</td>
               <td>{app.phone}</td>
               <td>{app.description}</td>
-              <td>{app.estimated_cost ? `${app.estimated_cost} руб.` : '—'}</td>
+             <td>
+                  {app.estimated_cost != null
+                      ? `${Number(app.estimated_cost).toLocaleString('ru-RU')} руб.`
+                      : '—'}
+              </td>
               <td>
                 <select value={app.status} onChange={e => changeStatus(app.id, e.target.value)}>
                   <option value="Новая заявка">Новая заявка</option>
@@ -220,8 +226,22 @@ export default function AdminPage() {
       <h2>Добавить новую услугу в каталог</h2>
       <form onSubmit={addService} style={{ maxWidth: '500px', background: '#f8fafc', padding: '20px', border: '1px solid #cbd5e1' }}>
         <input required placeholder="Название услуги" value={title} onChange={e => setTitle(e.target.value)} style={{ width: '100%', padding: '8px', marginBottom: '10px' }} />
+        <select
+    value={unit}
+    onChange={e => setUnit(e.target.value)}
+    style={{
+        width: '100%',
+        padding: '8px',
+        marginBottom: '10px'
+    }}
+>
+    <option value="м²">Квадратный метр</option>
+    <option value="м³">Кубический метр</option>
+    <option value="пог. м">Погонный метр</option>
+    <option value="шт.">Штука</option>
+</select>
         <input required placeholder="Категория" value={category} onChange={e => setCategory(e.target.value)} style={{ width: '100%', padding: '8px', marginBottom: '10px' }} />
-        <input required type="number" placeholder="Цена за м² (руб.)" value={price} onChange={e => setPrice(e.target.value)} style={{ width: '100%', padding: '8px', marginBottom: '10px' }} />
+        <input required type="number" placeholder={`Цена за ${unit} (руб.)`} min="0.01" step="0.01" value={price} onChange={e => setPrice(e.target.value)} style={{ width: '100%', padding: '8px', marginBottom: '10px' }} />
         <textarea required placeholder="Описание услуги" value={desc} onChange={e => setDesc(e.target.value)} style={{ width: '100%', padding: '8px', marginBottom: '10px' }} />
         <button type="submit" style={{ background: '#16a34a', color: '#fff', padding: '10px 16px', border: 'none' }}>Сохранить услугу</button>
       </form>
