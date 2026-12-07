@@ -1,4 +1,5 @@
 import Navbar from './components/Navbar';
+import { AuthProvider } from './context/AuthContext';
 
 export const metadata = {
   title: 'СтройПрофи Москва — строительные и отделочные работы',
@@ -8,6 +9,7 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="ru">
+    <AuthProvider>
       <body style={{ margin: 0, fontFamily: 'Arial, sans-serif', color: '#0f172a' }}>
         <Navbar />
         <main style={{ maxWidth: '1100px', margin: '0 auto', padding: '32px 16px' }}>
@@ -17,6 +19,7 @@ export default function RootLayout({ children }) {
           © 2026 ООО «СтройПрофи Москва» | Телефон: +7 (495) 123-45-67 | г. Москва
         </footer>
       </body>
+      </AuthProvider>
     </html>
   );
 }

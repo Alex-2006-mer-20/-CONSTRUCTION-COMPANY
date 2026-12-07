@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import ApplicationForm from '../components/ApplicationForm';
+import { useAuth } from '../context/AuthContext';
 
 export default function CalculatorPage() {
   const [services, setServices] = useState([]);
@@ -9,6 +10,7 @@ export default function CalculatorPage() {
   const [calculation, setCalculation] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const { token } = useAuth();
 
   useEffect(() => {
     const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
@@ -34,9 +36,12 @@ export default function CalculatorPage() {
 
           const res = await fetch(`${apiUrl}/api/calculator`, {
               method: "POST",
-              headers: {
-                  "Content-Type": "application/json"
-              },
+           headers: {
+                "Content-Type": "application/json",
+                ...(token ? {
+                    Authorization: `Bearer ${token}`
+                } : {})
+                },
               body: JSON.stringify({
                   service_id: Number(selectedId),
                   quantity
