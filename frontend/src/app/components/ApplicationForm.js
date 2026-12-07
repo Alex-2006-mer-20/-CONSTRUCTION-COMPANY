@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { useAuth } from '../context/AuthContext';
 
 export default function ApplicationForm({ initialDescription = '', serviceId = null,
 quantity = null, estimatedCost = null }) {
@@ -9,6 +10,7 @@ quantity = null, estimatedCost = null }) {
   const [description, setDescription] = useState(initialDescription);
   const [statusMsg, setStatusMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const { token, loading: authLoading } = useAuth();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -19,7 +21,7 @@ quantity = null, estimatedCost = null }) {
     try {
       const res = await fetch(`${apiUrl}/api/applications`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {'Content-Type': 'application/json', ...(token ? {Authorization: `Bearer ${token}`} : {})},
               body: JSON.stringify({
             client_name: name,
             phone: phone,
@@ -66,7 +68,7 @@ quantity = null, estimatedCost = null }) {
       <p style={{ fontSize: '12px', color: '#64748b' }}>
         Нажимая кнопку, вы соглашаетесь на обработку персональных данных в целях обратной связи (ФЗ № 152-ФЗ).
       </p>
-      <button type="submit" style={{ background: '#2563eb', color: '#fff', padding: '10px 20px', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>
+      <button type="submit" disabled={authLoading} style={{ background: '#2563eb', color: '#fff', padding: '10px 20px', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>
         Отправить заявку
       </button>
       {statusMsg && <p style={{ color: 'green', marginTop: '10px' }}>{statusMsg}</p>}
