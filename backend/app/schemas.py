@@ -5,13 +5,20 @@ from decimal import Decimal
 
 
 class ServiceCreate(BaseModel):
-    title: str = Field(..., min_length=3)
-    category: str
-    description: str
+    title: str = Field(..., min_length=3, max_length=150)
+    category: str = Field(min_length=1, max_length=100)
+    description: str = Field( min_length=1)
     price_per_unit: Decimal = Field(..., gt=0, max_digits=12, decimal_places=2)
     unit: Literal["м²", "м³", "пог. м", "шт."] = "м²"
     image_url: Optional[str] = "https://placehold.co"
 
+class ServiceUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=3, max_length=150)
+    category: str | None = Field(default=None, min_length=1, max_length=100)
+    description: str | None = Field(default=None, min_length=1)
+    price_per_unit: Decimal | None = Field(default=None, gt=0, max_digits=12, decimal_places=2)
+    unit: Literal["м²", "м³", "пог. м", "шт."] | None = None
+    image_url: str | None = Field(default=None, max_length=255)
 
 class ServiceOut(ServiceCreate):
     id: int
@@ -29,6 +36,7 @@ class ProjectCreate(BaseModel):
 
 class ProjectOut(ProjectCreate):
     id: int
+    is_published: bool
 
     model_config = ConfigDict(from_attributes=True)
 
