@@ -12,3 +12,4 @@ email_validator==2.4.0
 pyjwt==2.15.1
 python-multipart
 Pillow
+slowapi==0.1.9

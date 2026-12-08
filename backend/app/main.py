@@ -1,11 +1,15 @@
-
+import logging
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from .rate_limit import limiter
 from typing import List
-from fastapi import FastAPI, Depends, HTTPException, UploadFile, File
+from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from app.security import (hash_password, verify_password, create_access_token)
 from app.dependencies import get_current_user, require_admin, get_optional_current_user
 from .calculator import calculate_cost
@@ -13,17 +17,45 @@ from . import models, schemas
 from .database import get_db
 from .uploads import UPLOAD_DIR, save_image
 
+
 app = FastAPI(title="СтройПрофи Москва API")
+
+app.state.limiter = limiter
+
+app.add_exception_handler(
+    RateLimitExceeded,
+    _rate_limit_exceeded_handler
+)
 
 app.mount("/uploads",StaticFiles(directory=str(UPLOAD_DIR)),name="uploads")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+    allow_origins=[
+        "http://localhost:3000",
+        "http://127.0.0.1:3000"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
+    allow_headers=["Authorization", "Content-Type"],)
 
+logger = logging.getLogger(__name__)
+
+
+@app.exception_handler(SQLAlchemyError)
+async def database_exception_handler(
+    request: Request,
+    exc: SQLAlchemyError
+):
+    logger.error(
+        "Database error: %s",
+        type(exc).__name__
+    )
+
+    return JSONResponse(
+        status_code=500,
+        content={
+            "detail": "Ошибка базы данных. Попробуйте позже"
+        }
+    )
 
 @app.get("/api/services",
          response_model=List[schemas.ServiceOut],
@@ -42,11 +74,14 @@ def list_projects(db: Session = Depends(get_db)):
 @app.post("/api/applications",
           response_model=schemas.ApplicationOut,
           )
-def create_application(payload: schemas.ApplicationCreate,
-                       db: Session = Depends(get_db),
-                       current_user: models.User | None = Depends(
-                           get_optional_current_user)
-                       ):
+@limiter.limit("5/minute")
+def create_application(request: Request,
+    payload: schemas.ApplicationCreate,
+    db: Session = Depends(get_db),
+    current_user: models.User | None = Depends(
+        get_optional_current_user
+    )
+):
     estimated_cost = None
 
     if (payload.service_id is None) != (payload.quantity is None):
@@ -93,7 +128,9 @@ def create_application(payload: schemas.ApplicationCreate,
     response_model=schemas.UserOut,
     status_code=201
 )
+@limiter.limit("5/minute")
 def register(
+    request: Request,
     user: schemas.UserCreate,
     db: Session = Depends(get_db)
 ):
@@ -134,7 +171,9 @@ def register(
 
 
 @app.post("/api/auth/login", response_model=schemas.Token)
+@limiter.limit("10/minute")
 def login(
+    request: Request,
     user: schemas.UserLogin,
     db: Session = Depends(get_db)
 ):
