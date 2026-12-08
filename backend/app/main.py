@@ -198,13 +198,23 @@ def admin_update_status(app_id: int,
     return item
 
 
+@app.get("/api/admin/projects",
+    response_model=List[schemas.ProjectOut],
+    dependencies=[Depends(require_admin)],
+)
+def admin_list_projects(db: Session = Depends(get_db)):
+    query = select(models.Project).order_by(models.Project.id.desc())
+
+    return db.scalars(query).all()
+
+
 @app.post("/api/admin/projects",
           response_model=schemas.ProjectOut,
           dependencies=[Depends(require_admin)],
-          )
+)
 def add_project(payload: schemas.ProjectCreate,
                 db: Session = Depends(get_db),
-                ):
+):
     new_project = models.Project(**payload.model_dump())
     db.add(new_project)
     db.commit()
@@ -215,11 +225,11 @@ def add_project(payload: schemas.ProjectCreate,
 @app.patch("/api/admin/projects/{project_id}",
            response_model=schemas.ProjectOut,
            dependencies=[Depends(require_admin)],
-           )
+)
 def update_projects(project_id: int,
                     payload: schemas.ProjectUpdate,
                     db: Session = Depends(get_db)
-                    ):
+):
     item = db.query(models.Project).filter(models.Project.id == project_id).first()
 
     if item is None:
@@ -243,10 +253,10 @@ def update_projects(project_id: int,
 @app.post("/api/admin/services",
           response_model=schemas.ServiceOut,
           dependencies=[Depends(require_admin)],
-          )
+)
 def admin_create_service(payload: schemas.ServiceCreate,
                          db: Session = Depends(get_db),
-                         ):
+):
     srv = models.Service(**payload.model_dump())
     db.add(srv)
     db.commit()
@@ -254,10 +264,62 @@ def admin_create_service(payload: schemas.ServiceCreate,
     return srv
 
 
+@app.patch("/api/admin/services/{service_id}",
+    response_model=schemas.ServiceOut,
+    dependencies=[Depends(require_admin)]
+)
+def admin_update_service(service_id: int,
+    payload: schemas.ServiceUpdate,
+    db: Session = Depends(get_db)
+):
+    service = db.get(models.Service, service_id)
+
+    if service is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Услуга не найдена"
+        )
+
+    changes = payload.model_dump(exclude_unset=True)
+
+    for field, value in changes.items():
+        if value is None:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Поле {field} не может быть null"
+            )
+
+    for field, value in changes.items():
+        setattr(service, field, value)
+
+    db.commit()
+    db.refresh(service)
+
+    return service
+
+
+@app.delete("/api/admin/projects/{project_id}",
+    dependencies=[Depends(require_admin)])
+def admin_delete_project(
+    project_id: int,
+    db: Session = Depends(get_db)
+):
+    project = db.get(models.Project, project_id)
+
+    if project is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Проект не найден"
+        )
+
+    db.delete(project)
+    db.commit()
+
+    return {"message": "Проект успешно удалён"}
+
 
 @app.delete("/api/admin/services/{service_id}",
-            dependencies=[Depends(require_admin)],
-            )
+            dependencies=[Depends(require_admin)],)
 def delete_service(service_id: int, db: Session = Depends(get_db)):
     service = db.query(models.Service).filter(
         models.Service.id == service_id).first()
@@ -269,8 +331,7 @@ def delete_service(service_id: int, db: Session = Depends(get_db)):
     return {"message": "Услуга удаленна"}
 
 
-@app.get(
-    "/api/admin/users",
+@app.get("/api/admin/users",
     response_model=List[schemas.UserOut],
     dependencies=[Depends(require_admin)]
 )
@@ -282,13 +343,11 @@ def admin_list_users(db: Session = Depends(get_db)):
     return db.scalars(query).all()
 
 
-@app.patch(
-    "/api/admin/users/{user_id}/discount",
+@app.patch("/api/admin/users/{user_id}/discount",
     response_model=schemas.UserOut,
     dependencies=[Depends(require_admin)]
 )
-def admin_update_discount(
-    user_id: int,
+def admin_update_discount(user_id: int,
     payload: schemas.DiscountUpdate,
     db: Session = Depends(get_db)
 ):
@@ -308,13 +367,11 @@ def admin_update_discount(
     return user
 
 
-@app.get(
-    "/api/admin/users/{user_id}/applications",
+@app.get("/api/admin/users/{user_id}/applications",
     response_model=List[schemas.ApplicationOut],
     dependencies=[Depends(require_admin)]
 )
-def admin_user_applications(
-    user_id: int,
+def admin_user_applications(user_id: int,
     db: Session = Depends(get_db)
 ):
     user = db.get(models.User, user_id)
