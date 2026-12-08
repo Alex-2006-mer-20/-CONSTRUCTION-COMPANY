@@ -1,6 +1,7 @@
 
 from typing import List
-from fastapi import FastAPI, Depends, HTTPException
+from fastapi import FastAPI, Depends, HTTPException, UploadFile, File
+from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from sqlalchemy import select
@@ -10,8 +11,11 @@ from app.dependencies import get_current_user, require_admin, get_optional_curre
 from .calculator import calculate_cost
 from . import models, schemas
 from .database import get_db
+from .uploads import UPLOAD_DIR, save_image
 
 app = FastAPI(title="СтройПрофи Москва API")
+
+app.mount("/uploads",StaticFiles(directory=str(UPLOAD_DIR)),name="uploads")
 
 app.add_middleware(
     CORSMiddleware,
@@ -424,3 +428,14 @@ def calculate(
         "price_per_unit": service.price_per_unit,
         **result
     }
+
+@app.post("/api/admin/upload",
+    dependencies=[Depends(require_admin)],
+    status_code=201
+)
+async def upload_image(
+    file: UploadFile = File(...)
+):
+    image_url = await save_image(file)
+
+    return {"image_url": image_url}
