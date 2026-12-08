@@ -1,6 +1,7 @@
+import re
 from datetime import datetime
 from typing import Optional, Literal
-from pydantic import BaseModel, Field, EmailStr, ConfigDict
+from pydantic import BaseModel, Field, EmailStr, ConfigDict, field_validator
 from decimal import Decimal
 
 
@@ -34,19 +35,24 @@ class ProjectCreate(BaseModel):
     image_url: str
 
 
-class ProjectOut(ProjectCreate):
+class ProjectOut(BaseModel):
     id: int
+    title: str
+    location: str
+    area_sqm: float
+    description: str
+    image_url: str
     is_published: bool
 
     model_config = ConfigDict(from_attributes=True)
 
 
 class ProjectUpdate(BaseModel):
-    title: str | None = None
-    location: str | None = None
-    area_sqm: float| None = None
-    description: str | None = None
-    image_url: str | None = None
+    title: str | None = Field(default=None, min_length=3, max_length=150)
+    location: str | None = Field(default=None, min_length=2, max_length=150)
+    area_sqm: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+    description: str | None = Field(default=None, min_length=5)
+    image_url: str | None = Field(default=None, min_length=1, max_length=255)
     is_published: bool | None = None
 
 
@@ -57,11 +63,30 @@ class ApplicationCreate(BaseModel):
     description: str = Field(..., min_length=5)
     service_id: int | None = Field(default=None, gt=0)
     quantity: Decimal | None = Field(default=None,gt=0,max_digits=10,decimal_places=2)
+    @field_validator("phone")
+    @classmethod
+    def validate_phone(cls, value: str) -> str:
+        value = value.strip()
+        if not re.fullmatch(r"\+?[0-9 ()-]+", value):
+            raise ValueError(
+                "Номер телефона содержит недопустимые символы"
+            )
+        digits = re.sub(r"\D", "", value)
+        if not 10 <= len(digits) <= 15:
+            raise ValueError(
+                "Номер телефона должен содержать от 10 до 15 цифр"
+            )
+        return value
 
-
-class ApplicationOut(ApplicationCreate):
+class ApplicationOut(BaseModel):
     id: int
     user_id: int | None
+    client_name: str
+    phone: str
+    email: EmailStr | None
+    description: str
+    service_id: int | None = None
+    quantity: Decimal | None = None
     status: str
     created_at: datetime
     estimated_cost: float | None = None
@@ -69,7 +94,11 @@ class ApplicationOut(ApplicationCreate):
     model_config = ConfigDict(from_attributes=True)
 
 class StatusUpdate(BaseModel):
-    status: str
+    status: Literal[
+        "Новая заявка",
+        "В работе",
+        "Завершена"
+    ]
 
 
 class UserLogin(BaseModel):
